@@ -47,6 +47,11 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
       - name: Install
         run: pip install -e ".[dev]"
+      - name: Paper agent style, annotations and complexity
+        run: |
+          ruff format --check app/agent tests/agent
+          ruff check --extend-select ANN001,ANN002,ANN003,ANN2,C901 \
+            --config 'lint.mccabe.max-complexity=7' app/agent tests/agent
       - name: Migrate
         run: alembic upgrade head
       - name: Test
