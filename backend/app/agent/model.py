@@ -45,8 +45,10 @@ class TreeScorer:
         return Forecast(float(net), float(win))
 
 
-def train(history: list[Bar], policy: Policy) -> Scorer | None:
-    """Fit a bounded forest; never impute an unresolved outcome as a loss."""
+def examples(
+    history: list[Bar], policy: Policy
+) -> tuple[list[tuple[float, ...]], list[tuple[float, float]]]:
+    """Give challengers identical features and only completed labels."""
     features, labels = [], []
     for i in range(LOOKBACK, len(history) - policy.horizon):
         if not history[i].volume:
@@ -56,6 +58,12 @@ def train(history: list[Bar], policy: Policy) -> Scorer | None:
         if net is not None:
             features.append(signal.features)
             labels.append((net, float(net > 0)))
+    return features, labels
+
+
+def train(history: list[Bar], policy: Policy) -> Scorer | None:
+    """Fit a bounded forest; never impute an unresolved outcome as a loss."""
+    features, labels = examples(history, policy)
     if len(labels) < MIN_EXAMPLES:
         return None
     estimator = ExtraTreesRegressor(

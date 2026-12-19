@@ -11,6 +11,7 @@ import pytest
 
 from app.agent import feeds, monitor
 from app.agent.domain import Bar, Book, Policy, Quote, Scorer
+from app.agent.experiment import compare, fit_linear
 from app.agent.forward import consider, manage
 from app.agent.journal import Journal
 from app.agent.model import train
@@ -79,6 +80,23 @@ def test_flat_market_and_insufficient_labels_abstain() -> None:
         for b in bars
     ]
     assert replay(flat, POLICY, warmup=50)["rules"]["trades"] == 0
+
+
+def test_comparison_refits_costs_without_changing_the_running_policy() -> None:
+    """Two-class training on a planted mix of continuations and reversals."""
+    bars = _trend(300)
+    assert fit_linear(bars, POLICY) is None
+    for i in range(7, len(bars), 17):
+        bars[i] = bars[i].model_copy(update={"low": bars[i].open * 0.95})
+    assert fit_linear(bars, POLICY) is not None
+    runs = compare(bars, POLICY, warmup=200, fees=[10, 500])
+    assert runs[0]["linear"]["scored_outcomes"] > 0
+    assert runs[0]["first_test_open"] == runs[1]["first_test_open"]
+    assert runs[0]["rules"]["trades"] > runs[1]["rules"]["trades"]
+    assert runs[1]["trees"]["trades"] == 0
+    assert POLICY.commission_bps == 80
+    with pytest.raises(ValueError):
+        compare(bars, POLICY, warmup=200, fees=[-1])
 
 
 def test_replay_drawdown_halt_survives_gap() -> None:

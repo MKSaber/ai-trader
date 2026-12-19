@@ -9,6 +9,7 @@ import httpx
 
 from app.agent import feeds
 from app.agent.domain import Policy
+from app.agent.experiment import compare
 from app.agent.journal import Journal
 from app.agent.monitor import watch
 from app.agent.replay import replay
@@ -24,6 +25,13 @@ def _parser() -> argparse.ArgumentParser:
         "--symbol", required=True, help="BTC, ETH, SOL or CSV symbol"
     )
     backtest.add_argument("--warmup", type=int, default=360)
+    backtest.add_argument(
+        "--compare-fees",
+        type=float,
+        nargs="+",
+        metavar="BPS",
+        help="Run tree and linear challengers on the same per-side fee grid",
+    )
     for name in ("watch", "status"):
         command = commands.add_parser(name)
         command.add_argument("--journal", type=Path, required=True)
@@ -46,13 +54,19 @@ def _simulate(args: argparse.Namespace, policy: Policy) -> dict:
         with httpx.Client(timeout=5) as client:
             bars = feeds.candles(client, args.symbol, policy)
         source = "Kraken spot OHLC"
-    return {
+    report = {
         "source": source,
         "symbol": args.symbol,
         "paper": True,
         "policy": policy.model_dump(),
-        **replay(bars, policy, warmup=args.warmup),
     }
+    if args.compare_fees:
+        report["scenarios"] = compare(
+            bars, policy, warmup=args.warmup, fees=args.compare_fees
+        )
+    else:
+        report.update(replay(bars, policy, warmup=args.warmup))
+    return report
 
 
 def _run(args: argparse.Namespace, policy: Policy) -> dict:
