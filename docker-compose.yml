@@ -72,6 +72,15 @@ services:
         condition: service_healthy
     command: arq app.jobs.worker.WorkerSettings
 
+  paper-agent:
+    profiles: ["paper"]
+    build: ./backend
+    init: true
+    restart: "on-failure:3"
+    command: python -m app.agent watch --journal /data/paper.sqlite
+    volumes:
+      - paperdata:/data
+
   web:
     build:
       context: ./frontend
@@ -83,3 +92,4 @@ services:
 
 volumes:
   pgdata:
+  paperdata:
