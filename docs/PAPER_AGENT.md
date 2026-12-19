@@ -8,6 +8,7 @@ mode, short selling, leverage or automatic model promotion.
 
 For the separate offline challenger, see the [v3.1 Binance replay](BINANCE_REPLAY.md).
 It does not change the forward worker or its saved policy.
+The [candle-window search](CANDLE_WINDOWS.md) also leaves those defaults unchanged.
 
 ## Run and inspect
 
