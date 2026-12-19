@@ -7,7 +7,7 @@ from math import isfinite
 from pathlib import Path
 
 from app.agent.binance import LOT_PRECISION, load, timestamp
-from app.agent.challenger import challenge, history_length
+from app.agent.challenger import challenge, confirmed_control, history_length
 from app.agent.domain import Policy
 from app.agent.execution import Lots, proceeds, unit_cost
 from app.agent.replay import TRAIN_BARS, replay
@@ -54,6 +54,7 @@ def compare_coin(
     return {
         "v3": account(control["model"]),
         "v3.1": account(challenge(market, policy, lots)),
+        "confirmed": account(confirmed_control(market, policy, lots)),
         "passive_net_usdt": units * (proceeds(bars[-1].close, policy) - debit),
         "market_return_pct": 100 * (bars[-1].close / first - 1),
     }
@@ -113,6 +114,7 @@ def main() -> None:
         * sum(c["passive_net_usdt"] for c in coins.values()),
         "v3": portfolio(coins, "v3", cash, opening, closing),
         "v3.1": portfolio(coins, "v3.1", cash, opening, closing),
+        "confirmed": portfolio(coins, "confirmed", cash, opening, closing),
         "coins": coins,
     }
     print(json.dumps(report, allow_nan=False, indent=2))

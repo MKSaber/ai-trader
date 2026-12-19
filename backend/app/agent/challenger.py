@@ -87,6 +87,13 @@ def split(
 
 
 @dataclass(frozen=True)
+class RankedForecast(Forecast):
+    """Keep the unadjusted forest rank separate from calibrated edge."""
+
+    top_quartile: bool
+
+
+@dataclass(frozen=True)
 class Calibrated:
     """Calibration can penalise, but never increase, estimated edge."""
 
@@ -95,13 +102,13 @@ class Calibrated:
     cutoff: float
     enabled: bool
 
-    def predict(self, signal: Signal) -> Forecast:
+    def predict(self, signal: Signal) -> RankedForecast:
         """Charge excess win probability against the full bracket width."""
         net, raw = self.forest.predict([signal.features])[0]
         win = self.sigmoid.predict_proba([[raw]])[0, 1]
         width = (signal.target - signal.stop) / signal.bar.close * 10_000
         edge = net - max(0.0, raw - win) * width
-        return Forecast(float(edge), float(win))
+        return RankedForecast(float(edge), float(win), bool(net >= self.cutoff))
 
 
 def fit_model(
@@ -147,9 +154,30 @@ def choose(
     choice = decide(book, signal, policy, model)
     if model and not model.enabled:
         return Decision("coin_paused", choice.forecast)
-    if model and choice.forecast and choice.forecast.net_bps < model.cutoff:
+    if (
+        isinstance(choice.forecast, RankedForecast)
+        and not choice.forecast.top_quartile
+    ):
         return Decision("below_quartile", choice.forecast)
     return choice
+
+
+def confirmed_control(market: Market, policy: Policy, lots: Lots) -> dict:
+    """Isolate regime, timeframe and exit rules without the learned gates."""
+    run = Run(
+        Book(cash=policy.cash, peak=policy.cash), lots=lots, trailing=True
+    )
+    bars = market.bars
+    for i in range(history_length(policy) - 1, len(bars) - 1):
+        signal, rejection = context(market, i)
+        eligible = decide(run.book, signal, policy, None, baseline=True)
+        enter = (
+            i + policy.horizon < len(bars)
+            and eligible.reason == "enter"
+            and not rejection
+        )
+        advance(run, bars[i + 1], policy, enter=enter, signal=signal)
+    return run.report(policy)
 
 
 def challenge(market: Market, policy: Policy, lots: Lots) -> dict:
