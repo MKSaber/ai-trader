@@ -1,8 +1,32 @@
 """Long-only paper ledger. No exchange, model or data access."""
 
+from dataclasses import dataclass
 from math import floor, isfinite
 
 from app.agent.domain import Bar, Book, Policy, Position, Signal, Trade
+
+
+@dataclass(frozen=True)
+class Lots:
+    """Fractional quantity grid and minimum purchase in the book currency."""
+
+    precision: int
+    minimum: float
+
+    def round_down(self, quantity: float, price: float) -> float:
+        """Never round a small order up to the venue minimum."""
+        scale = 10**self.precision
+        units = floor(quantity * scale) / scale
+        return units if units * price >= self.minimum else 0.0
+
+
+def next_stop(
+    stop: float, entry: float, distance: float | None, bar: Bar
+) -> float:
+    """Ratchet after a one-risk-unit close, never within the triggering bar."""
+    if not distance or not bar.volume or bar.close < entry + distance:
+        return stop
+    return max(stop, bar.close - distance)
 
 
 def unit_cost(price: float, policy: Policy, *, quoted: bool = False) -> float:
@@ -40,6 +64,7 @@ def buy(
     policy: Policy,
     *,
     ask_size: float | None = None,
+    lots: Lots | None = None,
 ) -> Book:
     """Reserve cash once, sizing against fees, stop loss and available size."""
     if book.halted or book.position or not signal.setup:
@@ -58,6 +83,8 @@ def buy(
     )
     if policy.asset == "equity":
         quantity = floor(quantity)
+    elif lots:
+        quantity = lots.round_down(quantity, price)
     if quantity <= 0:
         return book
     position = Position(
