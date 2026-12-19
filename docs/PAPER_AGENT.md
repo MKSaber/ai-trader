@@ -6,6 +6,9 @@ or the daily pipeline. It uses public market data and a local SQLite event
 journal. There is no exchange login, private endpoint, wallet, live order
 mode, short selling, leverage or automatic model promotion.
 
+For the separate offline challenger, see the [v3.1 Binance replay](BINANCE_REPLAY.md).
+It does not change the forward worker or its saved policy.
+
 ## Run and inspect
 
 From the repository root, run the optional Compose profile. It has no
