@@ -54,6 +54,9 @@ def compare_coin(
     return {
         "v3": account(control["model"]),
         "v3.1": account(challenge(market, policy, lots)),
+        "broad_fit": account(
+            challenge(market, policy, lots, confirmed_only=False)
+        ),
         "confirmed": account(confirmed_control(market, policy, lots)),
         "passive_net_usdt": units * (proceeds(bars[-1].close, policy) - debit),
         "market_return_pct": 100 * (bars[-1].close / first - 1),
@@ -114,6 +117,7 @@ def main() -> None:
         * sum(c["passive_net_usdt"] for c in coins.values()),
         "v3": portfolio(coins, "v3", cash, opening, closing),
         "v3.1": portfolio(coins, "v3.1", cash, opening, closing),
+        "broad_fit": portfolio(coins, "broad_fit", cash, opening, closing),
         "confirmed": portfolio(coins, "confirmed", cash, opening, closing),
         "coins": coins,
     }

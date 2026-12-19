@@ -57,6 +57,17 @@ def test_purge_both_label_boundaries() -> None:
     assert calibration[-1].index + POLICY.horizon == close
 
 
+def test_wider_training_control_never_weakens_entry_rules() -> None:
+    """Allow more historical labels but keep rejecting live downtrends."""
+    market = _planted_market()
+    market.fast[:] = [-0.01] * len(market.bars)
+    report = challenge(market, POLICY, LOTS, confirmed_only=False)
+    assert all(row["fit"] > 100 for row in report["refits"])
+    assert report["decisions"]["unconfirmed"] > 0
+    assert report["trades"] == 0
+    assert report["win_rate"] is None
+
+
 def test_bad_recent_selection_pauses_coin() -> None:
     """Reverse just the held-out relationship to disable the same forest."""
     fit = [Sample(i, (i % 2,), 100 if i % 2 else -100) for i in range(200)]

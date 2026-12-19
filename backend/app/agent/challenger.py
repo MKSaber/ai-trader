@@ -56,13 +56,18 @@ class Sample:
 
 
 def settled(
-    market: Market, policy: Policy, start: int, through: int
+    market: Market,
+    policy: Policy,
+    start: int,
+    through: int,
+    *,
+    confirmed_only: bool = True,
 ) -> list[Sample]:
     """Never access bars later than the supplied inclusive decision close."""
     rows = []
     for i in range(start, through - policy.horizon + 1):
         signal, rejection = context(market, i)
-        if rejection or not signal.setup:
+        if not signal.setup or (confirmed_only and rejection):
             continue
         future = market.bars[i + 1 : i + 1 + policy.horizon]
         if entry_guard(signal, signal.bar.close, policy) or entry_guard(
@@ -180,7 +185,13 @@ def confirmed_control(market: Market, policy: Policy, lots: Lots) -> dict:
     return run.report(policy)
 
 
-def challenge(market: Market, policy: Policy, lots: Lots) -> dict:
+def challenge(
+    market: Market,
+    policy: Policy,
+    lots: Lots,
+    *,
+    confirmed_only: bool = True,
+) -> dict:
     """Walk forward, incrementally admitting only fully matured observations."""
     bars = market.bars
     validate_series(bars, policy)
@@ -196,7 +207,11 @@ def challenge(market: Market, policy: Policy, lots: Lots) -> dict:
     cursor = DAY
     for i in range(first, len(bars) - 1):
         if (i - first) % REFIT == 0:
-            rows.extend(settled(market, policy, cursor, i))
+            rows.extend(
+                settled(
+                    market, policy, cursor, i, confirmed_only=confirmed_only
+                )
+            )
             fit, calibration = split(rows, i, policy.horizon)
             model = fit_model(fit, calibration)
             refits.append(
