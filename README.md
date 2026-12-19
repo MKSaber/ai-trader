@@ -2,7 +2,19 @@
 
 Local-first research application for London-listed equities. Import market data, derive interpretable predictive formulas, paper-trade intraday setups, and run a daily GitHub research pipeline.
 
-**This is not a trading bot.** There is no broker connection, no live order placement, and no automatic model promotion. “Insufficient evidence” and “no demonstrated edge” are valid outputs. Synthetic and short Yahoo histories do **not** establish profitability.
+**Research and paper trading only.** There is no broker connection, no live order placement, and no automatic model promotion. “Insufficient evidence” and “no demonstrated edge” are valid outputs. Synthetic and short market histories do **not** establish profitability.
+
+## V3 paper agent (optional)
+
+Monitor BTC, ETH and SOL against GBP using public Kraken data, or replay
+closed candles against rule, tree and linear models. No API keys required.
+Each pair has independent simulated cash. See the [operator guide, design
+and simulation results](docs/PAPER_AGENT.md).
+
+```bash
+docker compose --profile paper up -d --build paper-agent
+docker compose exec paper-agent python -m app.agent status --journal /data/paper.sqlite
+```
 
 ## Start (one command)
 
