@@ -5,14 +5,16 @@ from collections.abc import Callable
 from sklearn.ensemble import ExtraTreesRegressor
 
 from app.agent.domain import Bar, Forecast, Policy, Scorer, Signal
-from app.agent.execution import bar_exit, proceeds, unit_cost
+from app.agent.execution import bar_exit, next_stop, proceeds, unit_cost
 from app.agent.signals import LOOKBACK, observe
 
 type Trainer = Callable[[list[Bar], Policy], Scorer | None]
 MIN_EXAMPLES = 100
 
 
-def outcome(signal: Signal, future: list[Bar], policy: Policy) -> float | None:
+def outcome(
+    signal: Signal, future: list[Bar], policy: Policy, *, trailing: bool = False
+) -> float | None:
     """Label the hypothetical next-open buy, including the entry bar."""
     if len(future) != policy.horizon or not future[0].volume:
         return None
@@ -21,13 +23,14 @@ def outcome(signal: Signal, future: list[Bar], policy: Policy) -> float | None:
     price = future[0].open
     if not 0 < signal.stop < price < signal.target:
         return None
+    stop = signal.stop
+    distance = price - stop if trailing else None
     for offset, bar in enumerate(future, start=1):
-        exit_fill = bar_exit(
-            signal.stop, signal.target, bar, offset == policy.horizon
-        )
+        exit_fill = bar_exit(stop, signal.target, bar, offset == policy.horizon)
         if exit_fill:
             credit = proceeds(exit_fill[1], policy)
             return (credit / unit_cost(price, policy) - 1) * 10_000
+        stop = next_stop(stop, price, distance, bar)
     # No print at the deadline is not evidence of a fill.
     return None
 
