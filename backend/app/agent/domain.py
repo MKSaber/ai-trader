@@ -15,7 +15,7 @@ class Record(BaseModel):
 class Policy(Record):
     """One unleveraged GBP book. Rates are per side in basis points."""
 
-    interval: Literal[5, 15, 60] = 15
+    interval: Literal[5, 15, 60, 240, 1440] = 15
     horizon: int = Field(default=8, ge=1, le=24)
     cash: float = Field(default=20_000, gt=0)
     commission_bps: float = Field(default=80, ge=0, le=500)
