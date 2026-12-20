@@ -106,5 +106,5 @@ less than a falling market is not the same as a profitable year.
 ## What was implemented
 
 `python -m app.agent.trend_search --rule mom_28` replays only this frozen
-rule. It is paper research. It does not replace the v3 worker, and it
-does not send orders.
+rule. The [paper worker](MOMENTUM_PAPER.md) runs it forward on public
+prices. It does not replace the v3 worker, and it does not send orders.
