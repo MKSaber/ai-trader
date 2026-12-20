@@ -10,6 +10,8 @@ For the separate offline challenger, see the [v3.1 Binance replay](BINANCE_REPLA
 It does not change the forward worker or its saved policy.
 The [candle-window search](CANDLE_WINDOWS.md) also leaves those defaults unchanged.
 The [daily momentum replay](TREND_RULES.md) is a separate offline paper path.
+The [paper momentum worker](MOMENTUM_PAPER.md) runs that frozen rule forward.
+The [broadened search](BROAD_SEARCH.md) did not replace it.
 
 ## Run and inspect
 

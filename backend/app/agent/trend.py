@@ -52,22 +52,40 @@ def _sma(bars: list[Bar], index: int, length: int) -> float:
     return fmean(bar.close for bar in window)
 
 
+def _vote(bars: list[Bar], index: int) -> bool:
+    votes = (
+        bars[index].close > bars[index - 20].close,
+        bars[index].close > bars[index - 28].close,
+        bars[index].close > _sma(bars, index, 50),
+    )
+    return sum(votes) >= 2
+
+
+def _confirmed(bars: list[Bar], index: int, rule: Rule) -> bool:
+    close = bars[index].close
+    return close > bars[index - rule.length].close and close > _sma(
+        bars, index, rule.exit_length
+    )
+
+
 def want_long(bars: list[Bar], index: int, rule: Rule, long: bool) -> bool:
     """Return the position desired after this close, using no later bar."""
     if rule.kind == "hold":
         return True
     if index < max(rule.length, rule.exit_length, 1):
         return False
-    close = bars[index].close
-    if rule.kind == "sma":
-        return close > _sma(bars, index, rule.length)
-    if rule.kind == "mom":
-        return close > bars[index - rule.length].close
-    if rule.kind == "dual":
-        return _sma(bars, index, rule.length) > _sma(
-            bars, index, rule.exit_length
-        )
-    return _donchian(bars, index, rule, long)
+    checks = {
+        "sma": lambda: bars[index].close > _sma(bars, index, rule.length),
+        "mom": lambda: bars[index].close > bars[index - rule.length].close,
+        "dual": lambda: _sma(bars, index, rule.length)
+        > _sma(bars, index, rule.exit_length),
+        "confirm": lambda: _confirmed(bars, index, rule),
+        "vote": lambda: _vote(bars, index),
+    }
+    check = checks.get(rule.kind)
+    if check is None:
+        return _donchian(bars, index, rule, long)
+    return check()
 
 
 def _donchian(bars: list[Bar], index: int, rule: Rule, long: bool) -> bool:
@@ -95,14 +113,15 @@ def replay_rule(
     lots: Lots,
     start: int,
     end: int,
+    step: int = DAY,
 ) -> dict:
     """Trade one coin from start inclusive to end exclusive."""
     costs = policy()
     index = {bar.start: i for i, bar in enumerate(bars)}
-    if start not in index or end - DAY not in index or index[start] < 1:
-        raise ValueError("Trend window is outside the daily series")
+    if start not in index or end - step not in index or index[start] < 1:
+        raise ValueError("Trend window is outside the candle series")
     first = index[start]
-    last = index[end - DAY]
+    last = index[end - step]
     cash = costs.cash
     quantity = 0.0
     debit = 0.0
