@@ -13,6 +13,7 @@ The [daily momentum replay](TREND_RULES.md) is a separate offline paper path.
 The [paper momentum worker](MOMENTUM_PAPER.md) runs that frozen rule forward.
 The [broadened search](BROAD_SEARCH.md) did not replace it.
 The [further research](FURTHER_RESEARCH.md) also left that rule in place.
+The [book jobs](BOOK_JOBS.md) also left that rule in place.
 
 ## Run and inspect
 
